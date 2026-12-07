@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { dailyChallenge } from '../shared/daily';
-import { getLevelConfig, RULES } from '../shared/difficulty';
+import { clearsToAdvance, getLevelConfig, levelForWordIndex, RULES } from '../shared/difficulty';
 import {
   activeTarget,
   applyChar,
+  continueLevel,
   createGame,
   cycleTarget,
   replayGame,
   selectTarget,
+  setPaused,
+  shouldKeepTypingFocus,
   step,
 } from '../shared/game/engine';
 import type { GameInput, GameState } from '../shared/game/types';
@@ -37,9 +41,26 @@ function fillTargets(seed: string, count: number): GameState {
   for (let guard = 0; guard < 40000; guard += 1) {
     if (state.targets.length >= count && state.level >= neededLevel) return state;
     if (state.status === 'gameover') break;
+    if (state.status === 'levelup') {
+      state = continueLevel(state);
+      continue;
+    }
     const shouldClear =
       state.status === 'playing' && state.targets.length > 0 && state.level < neededLevel;
     state = shouldClear ? clearActive(state) : step(state);
+  }
+  return state;
+}
+
+function reachLevel(seed: string, level: number): GameState {
+  let state = createGame(seed, 'free');
+  for (let guard = 0; guard < 200000 && state.level < level && state.status !== 'gameover'; guard += 1) {
+    if (state.status === 'levelup') {
+      state = continueLevel(state);
+      continue;
+    }
+    const canClear = state.status === 'playing' && state.targets.length > 0;
+    state = canClear ? clearActive(state) : step(state);
   }
   return state;
 }
@@ -176,6 +197,11 @@ describe('collisions, levels, and restarts', () => {
     assert.equal(first.allowPhrases, false);
     assert.equal(getLevelConfig(4).allowPhrases, true);
     assert.ok(first.maxWordLength <= 4);
+    assert.equal(getLevelConfig(20).speed > getLevelConfig(6).speed, true);
+    assert.equal(getLevelConfig(20).spawnIntervalMs <= getLevelConfig(6).spawnIntervalMs, true);
+    assert.equal(clearsToAdvance(1), RULES.wordsPerLevel);
+    assert.ok(clearsToAdvance(12) > clearsToAdvance(1));
+    assert.equal(levelForWordIndex(0), 1);
 
     const pair = fillTargets('free-pair-2-ab', 2);
     assert.equal(pair.level >= 2, true);
@@ -196,7 +222,8 @@ describe('collisions, levels, and restarts', () => {
 
     let leveled = createGame('free-level-1-ab', 'free');
     while (leveled.level === 1 && leveled.status !== 'gameover') {
-      if (leveled.status === 'playing' && leveled.targets.length > 0) leveled = clearActive(leveled);
+      if (leveled.status === 'levelup') leveled = continueLevel(leveled);
+      else if (leveled.status === 'playing' && leveled.targets.length > 0) leveled = clearActive(leveled);
       else leveled = step(leveled);
     }
     assert.ok(leveled.level > 1);
@@ -379,5 +406,90 @@ describe('score validation and orientation', () => {
     assert.equal(style.transform, 'none');
     assert.equal(style.writingMode, 'horizontal-tb');
     assert.equal(style.transform.includes('rotate'), false);
+    const css = readFileSync(new URL('../client/index.css', import.meta.url), 'utf8');
+    assert.equal(css.includes('rotate(90'), false);
+    assert.equal(css.includes('writing-mode: vertical'), false);
+    assert.equal(css.includes('.ct-play {'), true);
+    assert.equal(css.includes('overflow: hidden'), true);
+  });
+});
+
+describe('balloons and continuous levels', () => {
+  it('pops a balloon only after the whole message and keeps the next one ready', () => {
+    const start = createGame('free-abc-def', 'free');
+    const target = start.targets[0];
+    assert.ok(target);
+    const partial = applyChar(start, target.text[0] ?? 'a');
+    assert.equal(partial.wordsCleared, 0);
+    assert.equal(partial.targets.some((item) => item.id === target.id), true);
+    assert.equal(partial.targets.find((item) => item.id === target.id)?.progress, 1);
+
+    const cleared = clearActive(start);
+    assert.equal(cleared.wordsCleared, 1);
+    assert.equal(cleared.targets.some((item) => item.id === target.id), false);
+    assert.ok(cleared.targets.length > 0);
+    assert.equal(cleared.status === 'playing' || cleared.status === 'levelup', true);
+    assert.equal(cleared.level >= 1, true);
+  });
+
+  it('leaves the other balloon and its progress alone', () => {
+    const state = fillTargets('free-switch-1-ab', 2);
+    const current = activeTarget(state);
+    const other = state.targets.find((target) => target.id !== current?.id);
+    assert.ok(current && other);
+    const marked = applyChar(selectTarget(state, other.id), other.text[0] ?? 'a');
+    const kept = marked.targets.find((target) => target.id === other.id);
+    assert.equal(kept?.progress, 1);
+    const cleared = clearActive(selectTarget(marked, current.id));
+    assert.equal(cleared.targets.some((target) => target.id === current.id), false);
+    assert.equal(cleared.targets.find((target) => target.id === other.id)?.progress, 1);
+  });
+
+  it('advances from level 4 through level 5 and beyond without resetting', () => {
+    const fourth = reachLevel('free-level-4-ab', 4);
+    assert.equal(fourth.level, 4);
+    assert.ok(fourth.lives > 0);
+    const fifth = reachLevel('free-level-5-ab', 5);
+    assert.equal(fifth.level, 5);
+    assert.equal(fifth.status === 'playing' || fifth.status === 'levelup', true);
+    const sixth = reachLevel('free-level-6-ab', 6);
+    assert.ok(sixth.level >= 6);
+    assert.ok(sixth.score > fifth.score || sixth.wordsCleared > fifth.wordsCleared);
+    assert.ok(getLevelConfig(5).speed > getLevelConfig(4).speed);
+    assert.ok(getLevelConfig(6).speed > getLevelConfig(5).speed);
+    assert.ok(getLevelConfig(6).maxWordLength >= getLevelConfig(5).maxWordLength);
+  });
+
+  it('lists the level words and waits for continue before the next level', () => {
+    let state = createGame('free-abc-def', 'free');
+    const words: string[] = [];
+    while (state.status === 'playing' && state.level === 1) {
+      const word = activeTarget(state)?.text;
+      assert.ok(word);
+      words.push(word);
+      state = clearActive(state);
+    }
+    assert.equal(state.status, 'levelup');
+    assert.equal(state.level, 1);
+    assert.deepEqual(state.levelWords, words);
+    assert.equal(step(state), state);
+    const next = continueLevel(state);
+    assert.equal(next.level, 2);
+    assert.equal(next.status, 'playing');
+    assert.deepEqual(next.levelWords, []);
+    assert.ok(next.targets.length > 0);
+  });
+
+  it('pauses without rotating the run or dropping the active balloon', () => {
+    const start = createGame('free-abc-def', 'free');
+    const paused = setPaused(start, true);
+    assert.equal(step(paused), paused);
+    assert.equal(paused.level, 1);
+    assert.equal(paused.targets.length, start.targets.length);
+    assert.equal(applyChar(paused, 'a'), paused);
+    assert.equal(shouldKeepTypingFocus('playing', false), true);
+    assert.equal(shouldKeepTypingFocus('levelup', false), false);
+    assert.equal(shouldKeepTypingFocus('playing', true), false);
+    assert.equal(shouldKeepTypingFocus('gameover', false), false);
   });
 });

@@ -10,6 +10,7 @@ import {
   HomeScreen,
   LeaderboardScreen,
   PauseOverlay,
+  LevelContinueOverlay,
 } from './components/Screens';
 import { useGameSession } from './hooks/useGameSession';
 
@@ -58,41 +59,46 @@ export const App = () => {
 
       {session.screen === 'play' && game ? (
         <section className="ct-play">
-          <Hud
-            game={game}
-            muted={session.muted}
-            onPause={session.pause}
-            onResume={session.resume}
-            onMute={session.toggleMute}
-          />
-          <div className="ct-stage">
-            <Playfield
+          <div className="ct-frame">
+            <Hud
               game={game}
-              inputRef={session.inputRef}
-              onType={session.typeChar}
-              onSelect={session.select}
-              onCycle={session.cycle}
-              onSlot={session.selectSlot}
+              muted={session.muted}
               onPause={session.pause}
               onResume={session.resume}
+              onMute={session.toggleMute}
             />
-            {game.paused ? (
-              <PauseOverlay
-                onResume={session.resume}
-                onRestart={session.restart}
-                onHome={() => session.setScreen('home')}
-              />
-            ) : null}
-            {!game.paused && (game.status === 'gameover' || game.status === 'victory') ? (
-              <GameOverOverlay
+            <div className="ct-stage">
+              <Playfield
                 game={game}
-                save={session.save}
-                onRestart={session.restart}
-                onDaily={() => session.setScreen('daily')}
-                onBoard={() => session.setScreen('leaderboard')}
-                onHome={() => session.setScreen('home')}
+                inputRef={session.inputRef}
+                onType={session.typeChar}
+                onSelect={session.select}
+                onCycle={session.cycle}
+                onSlot={session.selectSlot}
+                onPause={session.pause}
+                onResume={session.resume}
               />
-            ) : null}
+              {game.paused ? (
+                <PauseOverlay
+                  onResume={session.resume}
+                  onRestart={session.restart}
+                  onHome={() => session.setScreen('home')}
+                />
+              ) : null}
+              {!game.paused && game.status === 'levelup' ? (
+                <LevelContinueOverlay game={game} onContinue={session.beginNextLevel} />
+              ) : null}
+              {!game.paused && (game.status === 'gameover' || game.status === 'victory') ? (
+                <GameOverOverlay
+                  game={game}
+                  save={session.save}
+                  onRestart={session.restart}
+                  onDaily={() => session.setScreen('daily')}
+                  onBoard={() => session.setScreen('leaderboard')}
+                  onHome={() => session.setScreen('home')}
+                />
+              ) : null}
+            </div>
           </div>
         </section>
       ) : null}

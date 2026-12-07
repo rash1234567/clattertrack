@@ -72,8 +72,10 @@ export function validateSubmission(
       if (input.value.length !== 1 || !CHAR_PATTERN.test(input.value)) {
         return { ok: false, reason: 'An input contains an invalid character.' };
       }
-    } else if (!Number.isInteger(input.targetId) || input.targetId <= 0) {
-      return { ok: false, reason: 'An input selects an invalid message.' };
+    } else if (input.type === 'select') {
+      if (!Number.isInteger(input.targetId) || input.targetId <= 0) {
+        return { ok: false, reason: 'An input selects an invalid message.' };
+      }
     }
   }
 
@@ -97,6 +99,7 @@ function parseInput(value: unknown): GameInput | null {
   if (value.type === 'select' && typeof value.targetId === 'number') {
     return { tick: value.tick, type: 'select', targetId: value.targetId };
   }
+  if (value.type === 'continue') return { tick: value.tick, type: 'continue' };
   return null;
 }
 

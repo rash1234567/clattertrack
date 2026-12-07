@@ -1,4 +1,4 @@
-import { getLevelConfig, RULES } from '../difficulty';
+import { clearsToAdvance, getLevelConfig, RULES } from '../difficulty';
 import { applyCollisionPenalty, clearScore, levelClearBonus } from '../scoring';
 import type { GameInput, GameMode, GameState, Target } from './types';
 import { wordForIndex } from '../words';
@@ -24,6 +24,7 @@ export function createGame(seed: string, mode: GameMode): GameState {
     incorrectChars: 0,
     wordsCleared: 0,
     wordsThisLevel: 0,
+    levelWords: [],
     collisions: 0,
     elapsedMs: 0,
     tick: 0,
@@ -45,8 +46,27 @@ export function setPaused(state: GameState, paused: boolean): GameState {
   return { ...state, paused };
 }
 
+export function shouldKeepTypingFocus(status: GameState['status'], paused: boolean): boolean {
+  return !paused && status === 'playing';
+}
+
+export function continueLevel(state: GameState): GameState {
+  if (state.paused || state.status !== 'levelup') return state;
+  return spawnTarget({
+    ...state,
+    status: 'playing',
+    level: state.level + 1,
+    wordsThisLevel: 0,
+    levelWords: [],
+    freezeTicks: 0,
+    targets: [],
+    activeTargetId: null,
+    spawnWaitTicks: 0,
+  });
+}
+
 export function selectTarget(state: GameState, targetId: number): GameState {
-  if (state.paused || state.status !== 'playing') return state;
+  if (!canAct(state)) return state;
   if (!state.targets.some((target) => target.id === targetId)) return state;
   if (state.activeTargetId === targetId) return state;
   return { ...state, activeTargetId: targetId };
@@ -71,7 +91,7 @@ export function activeTarget(state: GameState): Target | null {
 }
 
 export function applyChar(state: GameState, value: string): GameState {
-  if (state.paused || state.status !== 'playing') return state;
+  if (!canAct(state)) return state;
   if (!isPlayableChar(value)) {
     return { ...state, incorrectChars: state.incorrectChars + 1 };
   }
@@ -94,20 +114,15 @@ export function step(state: GameState): GameState {
   if (state.paused || state.status === 'gameover' || state.status === 'victory') {
     return state;
   }
-  if (state.status === 'levelup') {
-    const freezeTicks = state.freezeTicks - 1;
-    if (freezeTicks <= 0) {
-      return { ...state, status: 'playing', freezeTicks: 0, tick: state.tick + 1 };
-    }
-    return { ...state, freezeTicks, tick: state.tick + 1 };
-  }
+
+  if (state.status === 'levelup') return state;
 
   const moved = moveAndCollide({
     ...state,
     elapsedMs: state.elapsedMs + RULES.tickMs,
     tick: state.tick + 1,
   });
-  if (moved.status !== 'playing') return moved;
+  if (moved.status === 'gameover' || moved.status === 'victory') return moved;
   return updateSpawn(moved);
 }
 
@@ -140,7 +155,8 @@ function applyGrouped(state: GameState, groups: Map<number, GameInput[]>): GameS
   let next = state;
   for (const input of queued) {
     if (input.type === 'char') next = applyChar(next, input.value);
-    else next = selectTarget(next, input.targetId);
+    else if (input.type === 'select') next = selectTarget(next, input.targetId);
+    else next = continueLevel(next);
   }
   return next;
 }
@@ -173,7 +189,7 @@ function clearTarget(state: GameState, target: Target): GameState {
   const targets = state.targets.filter((item) => item.id !== target.id);
   const wordsCleared = state.wordsCleared + 1;
   const wordsThisLevel = state.wordsThisLevel + 1;
-  let next: GameState = {
+  const next: GameState = {
     ...state,
     targets,
     score: state.score + points,
@@ -181,25 +197,24 @@ function clearTarget(state: GameState, target: Target): GameState {
     bestCombo: Math.max(state.bestCombo, combo),
     wordsCleared,
     wordsThisLevel,
+    levelWords: [...state.levelWords, target.text],
     activeTargetId: chooseActive(targets, null),
   };
 
-  const finishedLevel = wordsThisLevel >= RULES.wordsPerLevel;
-  if (finishedLevel) {
-    next = {
-      ...next,
-      score: next.score + levelClearBonus(state.level),
-      level: state.level + 1,
-      wordsThisLevel: 0,
-    };
+  if (state.mode === 'daily' && wordsCleared >= state.dailyGoal) {
+    return { ...next, status: 'victory', dailyComplete: true, freezeTicks: 0 };
   }
 
-  if (state.mode === 'daily' && wordsCleared >= state.dailyGoal) {
-    return { ...next, status: 'victory', dailyComplete: true };
-  }
+  const finishedLevel = wordsThisLevel >= clearsToAdvance(state.level);
   if (finishedLevel) {
-    return { ...next, status: 'levelup', freezeTicks: RULES.levelClearTicks };
+    return {
+      ...next,
+      score: next.score + levelClearBonus(state.level),
+      status: 'levelup',
+      freezeTicks: 0,
+    };
   }
+  if (next.targets.length === 0) return spawnTarget(next);
   return next;
 }
 
@@ -226,13 +241,18 @@ function moveAndCollide(state: GameState): GameState {
 }
 
 function updateSpawn(state: GameState): GameState {
-  if (state.status !== 'playing') return state;
+  if (state.status !== 'playing' && state.status !== 'levelup') return state;
   const config = getLevelConfig(state.level);
+  if (state.targets.length === 0) return spawnTarget({ ...state, spawnWaitTicks: 0 });
   const spawnWaitTicks = state.spawnWaitTicks > 0 ? state.spawnWaitTicks - 1 : 0;
   const cooled = { ...state, spawnWaitTicks };
   if (spawnWaitTicks > 0) return cooled;
   if (cooled.targets.length >= config.maxActive) return cooled;
   return spawnTarget(cooled);
+}
+
+function canAct(state: GameState): boolean {
+  return !state.paused && state.status === 'playing';
 }
 
 function spawnTarget(state: GameState): GameState {

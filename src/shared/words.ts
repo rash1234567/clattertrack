@@ -1,4 +1,4 @@
-import { getLevelConfig, RULES } from './difficulty';
+import { getLevelConfig, levelForWordIndex } from './difficulty';
 import { unitRandom } from './random';
 
 const SHORT_WORDS = [
@@ -129,7 +129,7 @@ const PHRASES = [
 const WORD_BANK = [...SHORT_WORDS, ...LONGER_WORDS];
 
 export function wordForIndex(seed: string, index: number): string {
-  const level = Math.floor(index / RULES.wordsPerLevel) + 1;
+  const level = levelForWordIndex(index);
   const config = getLevelConfig(level);
   const phraseRoll = unitRandom(`${seed}:${index}:phrase`);
   const phrases = PHRASES.filter((phrase) => phrase.length <= config.maxWordLength);

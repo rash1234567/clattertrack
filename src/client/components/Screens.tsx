@@ -53,7 +53,7 @@ export function HomeScreen({ init, notice, muted, onFree, onDaily, onBoard, onMu
         </button>
       </div>
       <p className="ct-help">
-        Type the glowing message. Use Tab, the arrow keys, 1–3, or a tap to switch targets.
+        Type the glowing balloon. Tab, the arrow keys, 1–3, or a tap switches targets.
         Escape pauses. The railway stays horizontal.
       </p>
     </section>
@@ -126,6 +126,32 @@ export function LeaderboardScreen({
         </button>
       </div>
     </section>
+  );
+}
+
+export function LevelContinueOverlay({
+  game,
+  onContinue,
+}: {
+  game: GameState;
+  onContinue: () => void;
+}) {
+  const nextLevel = game.level + 1;
+  return (
+    <div className="ct-overlay" role="dialog" aria-label={`Level ${game.level} complete`}>
+      <div className="ct-card">
+        <p className="ct-kicker">Level {game.level} clear</p>
+        <h2>You typed</h2>
+        <ul className="ct-word-list">
+          {game.levelWords.map((word, index) => (
+            <li key={`${word}-${index}`}>{word}</li>
+          ))}
+        </ul>
+        <button type="button" className="ct-btn" onClick={onContinue} autoFocus>
+          Continue to Level {nextLevel}
+        </button>
+      </div>
+    </div>
   );
 }
 

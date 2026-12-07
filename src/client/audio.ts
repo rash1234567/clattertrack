@@ -22,8 +22,27 @@ export function playMiss(): void {
 }
 
 export function playClear(): void {
-  tone(520, 0.08, 'triangle', 0.04);
-  tone(780, 0.12, 'triangle', 0.035, 0.05);
+  pop();
+  tone(680, 0.06, 'triangle', 0.045);
+  tone(980, 0.09, 'sine', 0.03, 0.04);
+}
+
+function pop(): void {
+  if (!canPlay() || !context) return;
+  const length = Math.floor(context.sampleRate * 0.08);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let index = 0; index < length; index += 1) {
+    const fade = 1 - index / length;
+    data[index] = (Math.random() * 2 - 1) * fade * fade;
+  }
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const gain = context.createGain();
+  gain.gain.value = 0.045;
+  source.connect(gain);
+  gain.connect(context.destination);
+  source.start();
 }
 
 export function playHit(): void {

@@ -27,6 +27,8 @@ export type GameState = {
   incorrectChars: number;
   wordsCleared: number;
   wordsThisLevel: number;
+  /** Messages cleared during the level that is still in progress, or just finished. */
+  levelWords: string[];
   collisions: number;
   elapsedMs: number;
   tick: number;
@@ -52,4 +54,9 @@ export type SelectInput = {
   targetId: number;
 };
 
-export type GameInput = CharInput | SelectInput;
+export type ContinueInput = {
+  tick: number;
+  type: 'continue';
+};
+
+export type GameInput = CharInput | SelectInput | ContinueInput;

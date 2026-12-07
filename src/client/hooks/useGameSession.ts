@@ -11,11 +11,13 @@ import { dailyChallenge } from '../../shared/daily';
 import { RULES } from '../../shared/difficulty';
 import {
   applyChar,
+  continueLevel,
   createGame,
   cycleTarget,
   isPlayableChar,
   selectTarget,
   setPaused,
+  shouldKeepTypingFocus,
   step,
   targetBySlot,
 } from '../../shared/game/engine';
@@ -94,7 +96,7 @@ export function useGameSession() {
       if (!current) return;
       const delta = Math.min(250, now - last);
       last = now;
-      if (!current.paused && (current.status === 'playing' || current.status === 'levelup')) {
+      if (!current.paused && current.status === 'playing') {
         accumulator += delta;
         let stepped = current;
         let hit = false;
@@ -165,11 +167,13 @@ export function useGameSession() {
 
   const paused = game?.paused ?? false;
   const status = game?.status;
+  const cleared = game?.wordsCleared ?? 0;
+  const level = game?.level ?? 1;
   useEffect(() => {
-    if (screen !== 'play' || paused) return;
-    if (status === 'gameover' || status === 'victory' || status === undefined) return;
+    if (screen !== 'play' || status === undefined) return;
+    if (!shouldKeepTypingFocus(status, paused)) return;
     inputRef.current?.focus();
-  }, [screen, paused, status, runToken]);
+  }, [screen, paused, status, runToken, cleared, level]);
 
   const begin = (mode: GameMode, seed: string) => {
     const next = createGame(seed, mode);
@@ -228,9 +232,20 @@ export function useGameSession() {
     inputRef.current?.focus();
   };
 
+  const beginNextLevel = () => {
+    const current = gameRef.current;
+    if (!current || current.status !== 'levelup') return;
+    inputsRef.current.push({ tick: current.tick, type: 'continue' });
+    const next = continueLevel(current);
+    gameRef.current = next;
+    setGame(next);
+    playLevel();
+    inputRef.current?.focus();
+  };
+
   const select = (targetId: number) => {
     const current = gameRef.current;
-    if (!current || current.paused || current.status !== 'playing') return;
+    if (!current || !shouldKeepTypingFocus(current.status, current.paused)) return;
     inputsRef.current.push({ tick: current.tick, type: 'select', targetId });
     const next = selectTarget(current, targetId);
     gameRef.current = next;
@@ -256,7 +271,7 @@ export function useGameSession() {
 
   const typeChar = (value: string) => {
     const current = gameRef.current;
-    if (!current || current.paused || current.status !== 'playing') return;
+    if (!current || !shouldKeepTypingFocus(current.status, current.paused)) return;
     if (!isPlayableChar(value)) return;
     inputsRef.current.push({ tick: current.tick, type: 'char', value });
     const next = applyChar(current, value);
@@ -265,7 +280,7 @@ export function useGameSession() {
     if (next.incorrectChars > current.incorrectChars) playMiss();
     else if (next.wordsCleared > current.wordsCleared) playClear();
     else playType();
-    if (next.status === 'levelup') playLevel();
+    if (next.level > current.level) playLevel();
     if (next.status === 'victory') playVictory();
   };
 
@@ -301,6 +316,7 @@ export function useGameSession() {
     cycle,
     selectSlot,
     typeChar,
+    beginNextLevel,
     refreshLeaderboard,
   };
 }
