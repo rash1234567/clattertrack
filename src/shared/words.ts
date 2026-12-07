@@ -1,0 +1,143 @@
+import { getLevelConfig, RULES } from './difficulty';
+import { unitRandom } from './random';
+
+const SHORT_WORDS = [
+  'ace',
+  'ant',
+  'bay',
+  'box',
+  'cab',
+  'car',
+  'cog',
+  'day',
+  'elm',
+  'fog',
+  'gem',
+  'hay',
+  'hop',
+  'ink',
+  'jar',
+  'key',
+  'lap',
+  'log',
+  'map',
+  'net',
+  'oak',
+  'owl',
+  'pen',
+  'ram',
+  'red',
+  'rim',
+  'run',
+  'sap',
+  'sky',
+  'sun',
+  'tap',
+  'tea',
+  'tin',
+  'van',
+  'web',
+  'yak',
+  'zip',
+  'bell',
+  'bolt',
+  'coal',
+  'drum',
+  'flag',
+  'gate',
+  'horn',
+  'iron',
+  'lamp',
+  'lock',
+  'mail',
+  'nail',
+  'pump',
+  'rail',
+  'sand',
+  'seat',
+  'star',
+  'stop',
+  'time',
+  'vent',
+  'west',
+  'wind',
+  'yard',
+];
+
+const LONGER_WORDS = [
+  'steam',
+  'track',
+  'train',
+  'wheel',
+  'coach',
+  'depot',
+  'brake',
+  'cargo',
+  'whistle',
+  'station',
+  'tunnel',
+  'bridge',
+  'signal',
+  'porter',
+  'ticket',
+  'engine',
+  'boiler',
+  'piston',
+  'express',
+  'lantern',
+  'caboose',
+  'arrival',
+  'depart',
+  'platform',
+  'junction',
+  'sleeper',
+  'freight',
+  'commuter',
+  'locomotive',
+  'timetable',
+  'conductor',
+  'roundhouse',
+  'smokestack',
+  'railroad',
+  'passenger',
+  'departure',
+];
+
+const PHRASES = [
+  'all aboard',
+  'next stop',
+  'full steam',
+  'night train',
+  'hold tight',
+  'clear line',
+  'last call',
+  'red signal',
+  'mail car',
+  'coal car',
+  'on time',
+  'pull in',
+  'east bound',
+  'west bound',
+  'late train',
+  'hot boiler',
+  'iron horse',
+  'way station',
+  'end of line',
+  'signal clear',
+];
+
+const WORD_BANK = [...SHORT_WORDS, ...LONGER_WORDS];
+
+export function wordForIndex(seed: string, index: number): string {
+  const level = Math.floor(index / RULES.wordsPerLevel) + 1;
+  const config = getLevelConfig(level);
+  const phraseRoll = unitRandom(`${seed}:${index}:phrase`);
+  const phrases = PHRASES.filter((phrase) => phrase.length <= config.maxWordLength);
+  const usePhrase = config.allowPhrases && phrases.length > 0 && phraseRoll < config.phraseChance;
+  const pool = usePhrase
+    ? phrases
+    : WORD_BANK.filter((word) => word.length <= config.maxWordLength);
+  const usable = pool.length > 0 ? pool : SHORT_WORDS;
+  const pick = Math.floor(unitRandom(`${seed}:${index}:word`) * usable.length);
+  return usable[pick] ?? 'run';
+}

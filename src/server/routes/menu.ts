@@ -8,7 +8,6 @@ export const menu = new Hono();
 menu.post('/post-create', async (c) => {
   try {
     const post = await createPost();
-
     return c.json<UiResponse>(
       {
         navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
@@ -24,19 +23,4 @@ menu.post('/post-create', async (c) => {
       400
     );
   }
-});
-
-menu.post('/example-form', async (c) => {
-  return c.json<UiResponse>(
-    {
-      showForm: {
-        name: 'exampleForm',
-        form: {
-          title: 'Example form',
-          fields: [{ name: 'message', label: 'Message', type: 'string' }],
-        },
-      },
-    },
-    200
-  );
 });

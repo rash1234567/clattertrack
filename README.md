@@ -1,27 +1,16 @@
-## Devvit React Starter
+# ClatterTrack
 
-A starter to build web applications on Reddit's developer platform
+A fast train-typing game for Reddit, built with the official Devvit React starter.
 
-- [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
-- [Vite](https://vite.dev/): For compiling the webView
-- [React](https://react.dev/): For UI
-- [Hono](https://hono.dev/): For backend logic
-- [Tailwind](https://tailwindcss.com/): For styles
-- [TypeScript](https://www.typescriptlang.org/): For type safety
+Daily challenges and streaks use UTC dates. A new day starts at 00:00 UTC. Finishing the same UTC daily challenge again does not increase a streak.
 
-## Getting Started
+## Scripts
 
-> Make sure you have Node 22 downloaded on your machine before running!
+- `npm run test:types` typechecks the project
+- `npm run test:unit` runs the game-mechanic tests
+- `npm run lint` lints `src`
+- `npm run build` builds the client and server
+- `npm run login` starts `devvit login`
+- `npm run dev` starts `devvit playtest` for `TrackPuzzleDaily`
 
-1. Run `npm create devvit@latest --template=react`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
-3. Copy the command on the success page into your terminal
-
-## Commands
-
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit.
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app
-- `npm run launch`: Publishes your app for review
-- `npm run login`: Logs your CLI into Reddit
-- `npm run type-check`: Type checks, lints, and prettifies your app
+Playtest uses Node.js 24.18.0 from `.nvmrc`. The app name is `clattertrack`.
