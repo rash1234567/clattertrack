@@ -186,7 +186,7 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
 .ct-stat-hot strong { color: var(--gold); }
 .ct-hud-actions { display: contents; }
 .ct-hud .ct-icon-btn { width: 100%; text-align: center; border-radius: 14px; }
-.ct-heart { color: var(--signal); font-size: 0.78rem; }
+.ct-heart { color: var(--signal); font-size: 0.64rem; }
 .ct-heart-off { opacity: 0.28; }
 
 .ct-field {
@@ -211,7 +211,9 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   margin-inline: auto;
   overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(180deg, #2a1658 0%, #6a4bb5 46%, #6d5344 46%, #4a382c 100%);
+  background:
+    radial-gradient(circle at 78% 18%, rgba(255, 214, 140, 0.28), transparent 22%),
+    linear-gradient(180deg, #140824 0%, #3a1870 34%, #8a4d86 58%, #e7a15a 69%, #2f6a45 69.4%, #1b4630 82%, #3a312b 82%, #241c18 100%);
   box-shadow: inset 0 0 0 2px rgba(255, 211, 106, 0.32), 0 10px 28px rgba(0, 0, 0, 0.22);
 }
 .ct-board {
@@ -231,64 +233,118 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
 }
 .ct-preview-rail .ct-ties { inset: auto 0 14px 0; height: 18px; }
 .ct-preview-rail .ct-loco {
-  width: min(78%, 320px);
+  width: min(64%, 270px);
   flex: none;
   position: relative;
   z-index: 1;
   margin: 0 0 8px 14px;
 }
-.ct-sky { position: absolute; inset: 0 0 42% 0; }
+.ct-sky { position: absolute; inset: 0 0 38% 0; }
+.ct-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28%;
+  height: 18%;
+  background: linear-gradient(180deg, transparent, rgba(255, 176, 92, 0.45) 70%, rgba(255, 214, 150, 0.15));
+  pointer-events: none;
+}
 .ct-moon {
   position: absolute;
-  top: 10%;
-  right: 7%;
-  width: 34px;
-  height: 34px;
+  top: 8%;
+  right: 8%;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #fff1c9;
-  box-shadow: 0 0 18px rgba(255, 241, 201, 0.75);
+  background: radial-gradient(circle at 35% 35%, #fff8e4, #ffe3a1 62%, #f0c36a);
+  box-shadow: 0 0 0 6px rgba(255, 236, 190, 0.16), 0 0 28px rgba(255, 220, 150, 0.85);
 }
 .ct-stars {
   position: absolute;
-  inset: 0 0 48% 0;
+  inset: 0 0 42% 0;
   background-image:
-    radial-gradient(circle, #fff6d8 0.7px, transparent 0.8px),
-    radial-gradient(circle, #fff6d8 0.6px, transparent 0.8px);
-  background-size: 74px 48px, 110px 70px;
-  background-position: 12px 18px, 40px 8px;
-  opacity: 0.7;
+    radial-gradient(circle, #fff6d8 1px, transparent 1.2px),
+    radial-gradient(circle, #fff 0.7px, transparent 0.9px),
+    radial-gradient(circle, #ffe7a8 0.8px, transparent 1px);
+  background-size: 86px 54px, 120px 78px, 64px 40px;
+  background-position: 12px 16px, 40px 8px, 22px 28px;
+  opacity: 0.85;
 }
 .ct-hills {
   position: absolute;
-  left: -8%;
-  right: -8%;
-  bottom: 34%;
-  height: 26%;
-  background: radial-gradient(circle at 18% 100%, #2d6a4f 0 42%, transparent 43%),
-    radial-gradient(circle at 72% 100%, #1e4d3a 0 48%, transparent 49%);
+  left: -10%;
+  right: -6%;
+  bottom: 17%;
+  height: 28%;
+  background:
+    radial-gradient(circle at 16% 120%, #246b45 0 46%, transparent 47%),
+    radial-gradient(circle at 58% 130%, #1a5236 0 50%, transparent 51%),
+    radial-gradient(circle at 92% 120%, #2d7a4e 0 42%, transparent 43%);
 }
-.ct-ballast { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: #4e433c; }
+.ct-hills-far {
+  bottom: 24%;
+  height: 22%;
+  opacity: 0.85;
+  background:
+    radial-gradient(circle at 28% 130%, #163e55 0 48%, transparent 49%),
+    radial-gradient(circle at 74% 140%, #1d4a62 0 52%, transparent 53%);
+}
+.ct-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30%;
+  height: 10%;
+  background-image:
+    radial-gradient(circle, #ffe7a3 1.2px, transparent 1.6px),
+    radial-gradient(circle, #ffd36a 1px, transparent 1.5px);
+  background-size: 90px 100%, 140px 100%;
+  background-position: 18% 70%, 62% 40%;
+  background-repeat: no-repeat;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.ct-ballast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22%;
+  background: linear-gradient(180deg, #5a4638 0%, #3c2e26 40%, #2a211c 100%);
+}
 .ct-ties {
   position: absolute;
-  inset: 18% 0 auto 0;
-  height: 46%;
-  background-image: repeating-linear-gradient(90deg, transparent 0 16px, #6b5344 16px 28px);
-  background-size: 44px 100%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70%;
+  background-image: repeating-linear-gradient(90deg, transparent 0 18px, #6b5344 18px 30px);
+  background-size: 48px 100%;
   animation: ct-scroll 0.7s linear infinite;
 }
-.ct-rail { position: absolute; left: 0; right: 0; height: 3px; background: #d7dee8; }
-.ct-rail-a { top: 22%; }
-.ct-rail-b { top: 58%; }
+.ct-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f4f7fb, #b7c3d1 45%, #8e9aab);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  z-index: 1;
+}
+.ct-rail-far { bottom: 6.4%; }
+.ct-rail-near { bottom: 3.2%; height: 5px; }
 .ct-board[data-moving='false'] .ct-ties,
 .ct-board[data-moving='false'] .ct-wheel,
 .ct-board[data-moving='false'] .ct-steam { animation-play-state: paused; }
 
 .ct-train {
   position: absolute;
-  left: 1%;
-  bottom: 1.5%;
-  width: min(58%, 520px);
+  left: 1.5%;
+  bottom: 2.2%;
+  width: 34%;
   z-index: 2;
+  transition: left 0.55s ease;
 }
 .ct-loco { width: 100%; height: auto; display: block; }
 .ct-wheel {
@@ -300,6 +356,29 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
 .ct-steam-b { animation-delay: 0.45s; }
 .ct-lamp { filter: drop-shadow(0 0 6px #ffe7a3); }
 .ct-shake { animation: ct-shake 0.35s linear; }
+.ct-wrecks {
+  position: absolute;
+  right: 0;
+  bottom: 16%;
+  width: 0;
+  height: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.ct-fallen {
+  position: absolute;
+  bottom: 0;
+}
+.ct-fallen .ct-balloon-body {
+  width: 2.55rem;
+  height: 2.55rem;
+  min-width: 2.55rem;
+  min-height: 2.55rem;
+  max-width: 2.55rem;
+  padding: 0.2rem;
+  font-size: 0.42rem;
+  line-height: 1;
+}
 
 .ct-balloon {
   position: absolute;
@@ -312,17 +391,19 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   translate: -50% 0;
   cursor: pointer;
   animation: ct-float 2.6s ease-in-out infinite;
+  transition: left 90ms linear, top 90ms linear, scale 90ms linear;
 }
+.ct-balloon-sinking { animation: none; }
 .ct-balloon-body {
   display: grid;
   place-items: center;
   position: relative;
   box-sizing: border-box;
-  width: 4.85rem;
-  height: 4.85rem;
-  min-width: 4.85rem;
-  min-height: 4.85rem;
-  max-width: 4.85rem;
+  width: 4.25rem;
+  height: 4.25rem;
+  min-width: 4.25rem;
+  min-height: 4.25rem;
+  max-width: 4.25rem;
   padding: 0.7rem 0.45rem 0.85rem;
   border-radius: 50%;
   background:
@@ -357,8 +438,32 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
 .ct-tone-1 { --balloon: #b9a0ff; --balloon-ink: #2d1a52; }
 .ct-tone-2 { --balloon: #7eecc8; --balloon-ink: #12382f; }
 .ct-tone-3 { --balloon: #ffd36a; --balloon-ink: #4a2a08; }
-.ct-balloon .ct-done { color: #6b210c; }
-.ct-balloon .ct-rest { color: color-mix(in srgb, var(--balloon-ink) 72%, transparent); }
+.ct-word {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  text-transform: uppercase;
+}
+.ct-letter-slot { display: inline-flex; align-items: center; }
+.ct-letter { position: relative; display: inline-block; font-weight: 800; line-height: 1; }
+.ct-letter-hold { visibility: hidden; }
+.ct-letter-ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 550;
+}
+.ct-letter-typed { font-weight: 800; }
+.ct-balloon .ct-letter-ink { color: var(--balloon-ink); opacity: 0.38; }
+.ct-balloon .ct-letter-typed { color: var(--balloon-ink); opacity: 1; }
+.ct-typebox .ct-word { justify-content: flex-start; flex-wrap: nowrap; }
+.ct-typebox .ct-letter-ink { color: #8d7394; }
+.ct-typebox .ct-letter-typed { color: #c2410c; }
+.ct-slot .ct-letter-ink { color: inherit; }
+.ct-slot .ct-letter-typed { color: var(--gold); }
 .ct-balloon-active { z-index: 4; }
 .ct-balloon-active .ct-balloon-body {
   box-shadow:
@@ -518,6 +623,8 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   background: rgba(12, 7, 20, 0.72);
 }
 .ct-card {
+  position: relative;
+  z-index: 1;
   width: min(100%, 420px);
   display: grid;
   gap: 10px;
@@ -526,6 +633,29 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   background: #24143f;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
 }
+.ct-card .ct-lede { font-size: 0.82rem; }
+.ct-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.ct-confetti i {
+  position: absolute;
+  top: -12%;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: ct-confetti 1.8s linear infinite;
+}
+.ct-chapters {
+  display: grid;
+  gap: 8px;
+  max-height: 32vh;
+  overflow: auto;
+}
+.ct-missed { opacity: 0.55; text-decoration: line-through; }
 .ct-boards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ct-board-list {
   padding: 10px;
@@ -581,18 +711,25 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   to { opacity: 1; translate: -50% 0; }
 }
 @keyframes ct-blink { 50% { opacity: 0; } }
+@keyframes ct-drop {
+  from { transform: translateY(-76px) rotate(-12deg); }
+  to { transform: translateY(0) rotate(7deg); }
+}
+@keyframes ct-confetti {
+  to { transform: translateY(70vh) rotate(180deg); opacity: 0.15; }
+}
 
 @media (max-width: 720px) {
   .ct-frame { width: min(100%, calc(40vh * 2.45)); }
   .ct-boards { grid-template-columns: 1fr; }
   .ct-board { max-height: 40vh; }
   .ct-balloon-body {
-    width: 4.15rem;
-    height: 4.15rem;
-    min-width: 4.15rem;
-    min-height: 4.15rem;
-    max-width: 4.15rem;
-    font-size: 0.55rem;
+    width: 3.65rem;
+    height: 3.65rem;
+    min-width: 3.65rem;
+    min-height: 3.65rem;
+    max-width: 3.65rem;
+    font-size: 0.52rem;
   }
   .ct-play { padding-inline: 8px; }
   .ct-hud { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -602,7 +739,7 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ct-ties, .ct-shake, .ct-wheel, .ct-steam, .ct-balloon, .ct-pop-puff, .ct-pop i, .ct-caret, .ct-banner {
+  .ct-ties, .ct-shake, .ct-wheel, .ct-steam, .ct-balloon, .ct-pop-puff, .ct-pop i, .ct-caret, .ct-banner, .ct-fallen, .ct-confetti i {
     animation: none;
   }
 }

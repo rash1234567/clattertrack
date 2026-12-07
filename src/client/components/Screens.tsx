@@ -1,5 +1,6 @@
 import type { InitResponse } from '../../shared/api';
 import { GAME_DESCRIPTION, GAME_TITLE } from '../../shared/copy';
+import { clearsToAdvance, RULES } from '../../shared/difficulty';
 import { accuracyOf, wordsPerMinute } from '../../shared/scoring';
 import type { GameState } from '../../shared/game/types';
 import { boardLayoutStyle } from '../../shared/layout';
@@ -137,20 +138,68 @@ export function LevelContinueOverlay({
   onContinue: () => void;
 }) {
   const nextLevel = game.level + 1;
+  const current = game.chapters[game.chapters.length - 1];
+  const typed = current?.typed.length ?? 0;
+  const missed = current?.missed.length ?? 0;
+  const faced = typed + missed;
+  const goal = clearsToAdvance(game.level);
   return (
     <div className="ct-overlay" role="dialog" aria-label={`Level ${game.level} complete`}>
+      <Confetti />
       <div className="ct-card">
         <p className="ct-kicker">Level {game.level} clear</p>
-        <h2>You typed</h2>
-        <ul className="ct-word-list">
-          {game.levelWords.map((word, index) => (
-            <li key={`${word}-${index}`}>{word}</li>
+        <h2>
+          You typed {typed} out of {faced}
+        </h2>
+        <p className="ct-lede">
+          A level ends after you type {goal} messages. It is not a timer. You missed {missed}.
+          Level {nextLevel} adds to this list.
+        </p>
+        <div
+          className="ct-chapters"
+          ref={(node) => {
+            if (node) node.scrollTop = node.scrollHeight;
+          }}
+        >
+          {game.chapters.map((chapter) => (
+            <section key={chapter.level}>
+              <p className="ct-kicker">Level {chapter.level}</p>
+              <ul className="ct-word-list">
+                {chapter.typed.map((word, index) => (
+                  <li key={`${chapter.level}-typed-${word}-${index}`}>{word}</li>
+                ))}
+                {chapter.missed.map((word, index) => (
+                  <li key={`${chapter.level}-missed-${word}-${index}`} className="ct-missed">
+                    {word}
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
         <button type="button" className="ct-btn" onClick={onContinue} autoFocus>
           Continue to Level {nextLevel}
         </button>
       </div>
+    </div>
+  );
+}
+
+const CONFETTI = ['#ffd36a', '#ff8fab', '#7eecc8', '#b9a0ff', '#fff4e4', '#ff7a32'];
+
+function Confetti() {
+  return (
+    <div className="ct-confetti" aria-hidden="true">
+      {CONFETTI.concat(CONFETTI, CONFETTI).map((color, index) => (
+        <i
+          key={`${color}-${index}`}
+          style={{
+            left: `${(index * 17) % 100}%`,
+            animationDelay: `${(index % 6) * 0.14}s`,
+            background: color,
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -201,11 +250,24 @@ export function GameOverOverlay({
   onHome: () => void;
 }) {
   const won = game.status === 'victory';
+  const tally = game.chapters.reduce(
+    (sum, chapter) => ({
+      typed: sum.typed + chapter.typed.length,
+      missed: sum.missed + chapter.missed.length,
+    }),
+    { typed: 0, missed: 0 }
+  );
   return (
     <div className="ct-overlay" role="dialog" aria-label={won ? 'Daily challenge complete' : 'Game over'}>
       <div className="ct-card">
         <p className="ct-kicker">{won ? 'Line clear' : 'Wreck'}</p>
         <h2>{won ? 'You made the daily' : 'Game over'}</h2>
+        {won ? null : (
+          <p className="ct-lede">
+            You typed {tally.typed} and missed {tally.missed} out of {tally.typed + tally.missed}. The
+            train stops after {RULES.startingLives} missed balloons.
+          </p>
+        )}
         <div className="ct-stats">
           <span>Score {game.score}</span>
           <span>Level {game.level}</span>

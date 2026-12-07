@@ -189,9 +189,10 @@ describe('collisions, levels, and restarts', () => {
     const first = getLevelConfig(1);
     const second = getLevelConfig(2);
     const later = getLevelConfig(5);
-    assert.equal(first.maxActive, 1);
-    assert.equal(second.maxActive, 2);
-    assert.equal(later.maxActive, 3);
+    assert.equal(first.maxActive, RULES.maxLanes);
+    assert.equal(second.maxActive, RULES.maxLanes);
+    assert.equal(later.maxActive, RULES.maxLanes);
+    assert.equal(first.spawnIntervalMs, 2000);
     assert.ok(later.speed > first.speed);
     assert.ok(later.spawnIntervalMs < first.spawnIntervalMs);
     assert.equal(first.allowPhrases, false);
@@ -202,6 +203,13 @@ describe('collisions, levels, and restarts', () => {
     assert.equal(clearsToAdvance(1), RULES.wordsPerLevel);
     assert.ok(clearsToAdvance(12) > clearsToAdvance(1));
     assert.equal(levelForWordIndex(0), 1);
+
+    let flowing = createGame('free-flow-2s', 'free');
+    assert.equal(flowing.targets.length, 1);
+    const wait = Math.round(first.spawnIntervalMs / RULES.tickMs);
+    for (let index = 0; index < wait; index += 1) flowing = step(flowing);
+    assert.equal(flowing.wordsCleared, 0);
+    assert.ok(flowing.targets.length >= 2);
 
     const pair = fillTargets('free-pair-2-ab', 2);
     assert.equal(pair.level >= 2, true);
@@ -471,13 +479,25 @@ describe('balloons and continuous levels', () => {
     }
     assert.equal(state.status, 'levelup');
     assert.equal(state.level, 1);
-    assert.deepEqual(state.levelWords, words);
+    assert.deepEqual(state.chapters[0]?.typed, words);
+    assert.deepEqual(state.chapters[0]?.missed, []);
     assert.equal(step(state), state);
     const next = continueLevel(state);
     assert.equal(next.level, 2);
     assert.equal(next.status, 'playing');
-    assert.deepEqual(next.levelWords, []);
+    assert.equal(next.chapters.length, 2);
+    assert.deepEqual(next.chapters[0]?.typed, words);
+    assert.deepEqual(next.chapters[1], { level: 2, typed: [], missed: [] });
     assert.ok(next.targets.length > 0);
+
+    const firstMiss = untilHit(next);
+    assert.equal(firstMiss.fallen.length, 1);
+    assert.equal(firstMiss.chapters[1]?.missed.length, 1);
+    assert.equal(firstMiss.lives, RULES.startingLives - 1);
+    const secondMiss = untilHit(firstMiss);
+    assert.equal(secondMiss.fallen.length, 2);
+    assert.equal(secondMiss.chapters[1]?.missed.length, 2);
+    assert.equal(secondMiss.status, 'playing');
   });
 
   it('pauses without rotating the run or dropping the active balloon', () => {

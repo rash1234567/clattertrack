@@ -24,7 +24,8 @@ export function createGame(seed: string, mode: GameMode): GameState {
     incorrectChars: 0,
     wordsCleared: 0,
     wordsThisLevel: 0,
-    levelWords: [],
+    chapters: [{ level: 1, typed: [], missed: [] }],
+    fallen: [],
     collisions: 0,
     elapsedMs: 0,
     tick: 0,
@@ -57,7 +58,7 @@ export function continueLevel(state: GameState): GameState {
     status: 'playing',
     level: state.level + 1,
     wordsThisLevel: 0,
-    levelWords: [],
+    chapters: [...state.chapters, { level: state.level + 1, typed: [], missed: [] }],
     freezeTicks: 0,
     targets: [],
     activeTargetId: null,
@@ -197,7 +198,7 @@ function clearTarget(state: GameState, target: Target): GameState {
     bestCombo: Math.max(state.bestCombo, combo),
     wordsCleared,
     wordsThisLevel,
-    levelWords: [...state.levelWords, target.text],
+    chapters: appendChapter(state.chapters, 'typed', target.text),
     activeTargetId: chooseActive(targets, null),
   };
 
@@ -224,20 +225,45 @@ function moveAndCollide(state: GameState): GameState {
     x: target.x - target.speed * (RULES.tickMs / 1000),
   }));
   const survivors = moved.filter((target) => target.x > 0);
-  const hits = moved.length - survivors.length;
-  if (hits === 0) return { ...state, targets: moved };
+  const lost = moved.filter((target) => target.x <= 0);
+  if (lost.length === 0) return { ...state, targets: moved };
 
-  const lives = Math.max(0, state.lives - hits);
+  const lives = Math.max(0, state.lives - lost.length);
+  const fallen = [
+    ...state.fallen,
+    ...lost.map((target) => ({ id: target.id, text: target.text })),
+  ];
   return {
     ...state,
     targets: lives === 0 ? [] : survivors,
     lives,
-    score: applyCollisionPenalty(state.score, hits),
+    fallen,
+    chapters: lost.reduce(
+      (chapters, target) => appendChapter(chapters, 'missed', target.text),
+      state.chapters
+    ),
+    score: applyCollisionPenalty(state.score, lost.length),
     combo: 0,
-    collisions: state.collisions + hits,
+    collisions: state.collisions + lost.length,
     status: lives === 0 ? 'gameover' : state.status,
     activeTargetId: lives === 0 ? null : chooseActive(survivors, state.activeTargetId),
   };
+}
+
+function appendChapter(
+  chapters: GameState['chapters'],
+  field: 'typed' | 'missed',
+  text: string
+): GameState['chapters'] {
+  const next = chapters.map((chapter) => ({
+    level: chapter.level,
+    typed: [...chapter.typed],
+    missed: [...chapter.missed],
+  }));
+  const current = next[next.length - 1];
+  if (!current) return [{ level: 1, typed: field === 'typed' ? [text] : [], missed: field === 'missed' ? [text] : [] }];
+  current[field].push(text);
+  return next;
 }
 
 function updateSpawn(state: GameState): GameState {

@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { clearsToAdvance } from '../../shared/difficulty';
 import { activeTarget } from '../../shared/game/engine';
 import type { GameState, Target } from '../../shared/game/types';
 import { boardLayoutStyle } from '../../shared/layout';
 import { Locomotive } from './Art';
+
+const TRAIN_WIDTH = 34;
+const TRAIN_START = 1.5;
+const TRAIN_TRAVEL = 30;
 
 type PlayfieldProps = {
   game: GameState;
@@ -34,11 +39,17 @@ export function Playfield({
   onResume,
 }: PlayfieldProps) {
   const moving = game.status === 'playing' && !game.paused;
+  const levelGoal = Math.max(1, clearsToAdvance(game.level));
+  const levelTravel = Math.min(1, game.wordsThisLevel / levelGoal);
+  const trainLeft = TRAIN_START + levelTravel * TRAIN_TRAVEL;
+  const nose = trainLeft + TRAIN_WIDTH;
   const current = activeTarget(game);
   const ordered = [...game.targets].sort((a, b) => a.lane - b.lane || a.id - b.id);
   const [pops, setPops] = useState<Pop[]>([]);
+  const [shake, setShake] = useState(false);
   const previousTargets = useRef<Target[]>(game.targets);
   const clearedCount = useRef(game.wordsCleared);
+  const seenHits = useRef(game.collisions);
 
   useEffect(() => {
     const previous = previousTargets.current;
@@ -59,6 +70,14 @@ export function Playfield({
     return () => window.clearTimeout(timer);
   }, [pops]);
 
+  useEffect(() => {
+    if (game.collisions <= seenHits.current) return;
+    seenHits.current = game.collisions;
+    setShake(false);
+    const frame = window.requestAnimationFrame(() => setShake(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, [game.collisions]);
+
   return (
     <div className="ct-field" data-status={game.status}>
       <div className="ct-board-fit">
@@ -69,30 +88,53 @@ export function Playfield({
           style={boardLayoutStyle()}
         >
           <div className="ct-sky" />
+          <div className="ct-horizon" />
           <div className="ct-moon" />
           <div className="ct-stars" aria-hidden="true" />
+          <div className="ct-hills ct-hills-far" />
           <div className="ct-hills" />
+          <div className="ct-lights" aria-hidden="true" />
           <div className="ct-ballast">
             <div className="ct-ties" />
-            <div className="ct-rail ct-rail-a" />
-            <div className="ct-rail ct-rail-b" />
           </div>
-          <div className={game.collisions > 0 ? 'ct-train ct-shake' : 'ct-train'} key={game.collisions}>
+          <div className="ct-rail ct-rail-far" />
+          <div className="ct-rail ct-rail-near" />
+          <div
+            className={shake ? 'ct-train ct-shake' : 'ct-train'}
+            style={{ left: `${trainLeft}%` }}
+            onAnimationEnd={(event) => {
+              if (event.animationName === 'ct-shake') setShake(false);
+            }}
+          >
             <Locomotive />
+            <div className="ct-wrecks">
+              {game.fallen.map((item, index) => (
+                <span
+                  key={item.id}
+                  className={`ct-fallen ct-tone-${item.id % 4}`}
+                  style={{ right: `${index * 10}px`, zIndex: index + 1 }}
+                >
+                  <span className="ct-balloon-body">{item.text}</span>
+                </span>
+              ))}
+            </div>
           </div>
           {game.targets.map((target) => (
             <Balloon
               key={target.id}
               target={target}
+              nose={nose}
               active={target.id === game.activeTargetId}
               onSelect={onSelect}
             />
           ))}
-          {pops.map((pop) => (
+          {pops.map((pop) => {
+            const motion = balloonMotion(pop.x, pop.lane, nose);
+            return (
             <div
               key={`pop-${pop.id}`}
               className="ct-pop"
-              style={balloonPosition(pop.x, pop.lane)}
+              style={{ left: motion.left, top: motion.top }}
               aria-hidden="true"
             >
               <span className="ct-pop-puff" />
@@ -103,7 +145,8 @@ export function Playfield({
               <i />
               <i />
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -186,31 +229,49 @@ export function Playfield({
 }
 
 function ProgressText({ target, caret = false }: { target: Target; caret?: boolean }) {
+  const letters = Array.from(target.text);
   return (
-    <>
-      <span className="ct-done">{target.text.slice(0, target.progress)}</span>
-      {caret ? <span className="ct-caret" aria-hidden="true" /> : null}
-      <span className="ct-rest">{target.text.slice(target.progress)}</span>
-    </>
+    <span className="ct-word">
+      {letters.map((letter, index) => {
+        const shown = letter === ' ' ? '\u00a0' : letter;
+        return (
+          <span key={`${target.id}-${index}`} className="ct-letter-slot">
+            {caret && index === target.progress ? <span className="ct-caret" aria-hidden="true" /> : null}
+            <span className="ct-letter">
+              <span className="ct-letter-hold" aria-hidden="true">
+                {shown}
+              </span>
+              <span className={index < target.progress ? 'ct-letter-ink ct-letter-typed' : 'ct-letter-ink'}>
+                {shown}
+              </span>
+            </span>
+          </span>
+        );
+      })}
+    </span>
   );
 }
 
 function Balloon({
   target,
+  nose,
   active,
   onSelect,
 }: {
   target: Target;
+  nose: number;
   active: boolean;
   onSelect: (targetId: number) => void;
 }) {
   const tone = target.id % 4;
+  const motion = balloonMotion(target.x, target.lane, nose);
   const urgent = target.x < 0.28;
   const className = [
     'ct-balloon',
     `ct-tone-${tone}`,
     active ? 'ct-balloon-active' : '',
     urgent ? 'ct-balloon-urgent' : '',
+    motion.sinking ? 'ct-balloon-sinking' : '',
   ]
     .filter((name) => name.length > 0)
     .join(' ');
@@ -219,7 +280,7 @@ function Balloon({
     <button
       type="button"
       className={className}
-      style={balloonPosition(target.x, target.lane)}
+      style={{ left: motion.left, top: motion.top, scale: motion.scale }}
       aria-label={`${active ? 'Active message' : 'Message'}: ${target.text}`}
       aria-pressed={active}
       onClick={() => onSelect(target.id)}
@@ -231,9 +292,21 @@ function Balloon({
   );
 }
 
-function balloonPosition(x: number, lane: number): { left: string; top: string } {
+function balloonMotion(
+  x: number,
+  lane: number,
+  nose: number
+): { left: string; top: string; scale: number; sinking: boolean } {
+  const laneTop = 8 + lane * 14;
+  const ground = 70;
+  const along = Math.min(1, Math.max(0, x));
+  const travel = 1 - along;
+  const drop = travel * travel;
+  const left = nose + along * (96 - nose);
   return {
-    left: `${48 + x * 48}%`,
-    top: `${10 + lane * 16}%`,
+    left: `${left}%`,
+    top: `${laneTop + (ground - laneTop) * drop}%`,
+    scale: 1 - drop * 0.48,
+    sinking: drop > 0.2,
   };
 }

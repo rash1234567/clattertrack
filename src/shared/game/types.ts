@@ -13,6 +13,17 @@ export type Target = {
   spawnedTick: number;
 };
 
+export type LevelChapter = {
+  level: number;
+  typed: string[];
+  missed: string[];
+};
+
+export type FallenWord = {
+  id: number;
+  text: string;
+};
+
 export type GameState = {
   seed: string;
   mode: GameMode;
@@ -27,8 +38,10 @@ export type GameState = {
   incorrectChars: number;
   wordsCleared: number;
   wordsThisLevel: number;
-  /** Messages cleared during the level that is still in progress, or just finished. */
-  levelWords: string[];
+  /** Every level so far, including the one in progress. Words stay when the next level starts. */
+  chapters: LevelChapter[];
+  /** Missed balloons resting at the nose of the train. */
+  fallen: FallenWord[];
   collisions: number;
   elapsedMs: number;
   tick: number;
