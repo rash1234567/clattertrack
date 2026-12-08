@@ -640,22 +640,43 @@ h2 { font-size: clamp(1.2rem, 2.2vw, 1.55rem); }
   inset: 0;
   z-index: 5;
   display: grid;
-  place-items: center;
-  padding: 12px;
+  align-content: start;
+  justify-items: center;
+  align-items: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
   background: rgba(12, 7, 20, 0.72);
 }
 .ct-card {
   position: relative;
   z-index: 1;
   width: min(100%, 420px);
+  max-width: 100%;
   display: grid;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
   border-radius: 18px;
   background: #24143f;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
 }
 .ct-card .ct-lede { font-size: 0.82rem; }
+.ct-card .ct-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ct-card .ct-actions .ct-btn {
+  width: 100%;
+  text-align: center;
+}
+.ct-type-hint {
+  margin: 0;
+  color: rgba(255, 244, 228, 0.72);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
 .ct-confetti {
   position: absolute;
   inset: 0;

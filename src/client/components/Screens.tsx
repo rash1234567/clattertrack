@@ -1,3 +1,4 @@
+import { showToast } from '@devvit/web/client';
 import type { InitResponse } from '../../shared/api';
 import { GAME_TITLE } from '../../shared/copy';
 import { clearsToAdvance, RULES } from '../../shared/difficulty';
@@ -27,7 +28,8 @@ export function HomeScreen({ init, notice, muted, onFree, onDaily, onBoard, onMu
       <p className="ct-kicker">Night express</p>
       <h1>{GAME_TITLE}</h1>
       <p className="ct-lede">
-        Type each balloon. Today is {init?.utcDate ?? 'the UTC date'}.
+        Type each balloon. Just type the letters — no Enter. Today is{' '}
+        {init?.utcDate ?? 'the UTC date'}.
       </p>
       {notice ? <p className="ct-notice">{notice}</p> : null}
       <div className="ct-streaks">
@@ -107,6 +109,10 @@ export function LeaderboardScreen({
     <section className="ct-screen">
       <p className="ct-kicker">Reddit Redis · {init?.utcDate}</p>
       <h1>Leaderboard</h1>
+      <p className="ct-lede">
+        Only signed-in players who finish a run with a score above 0 appear. Guests can play, but
+        they are not listed. Today is daily-mode scores for this UTC date. All time is any mode.
+      </p>
       <div className="ct-boards">
         <Board title="Today" rows={init?.leaderboard.daily ?? []} />
         <Board title="All time" rows={init?.leaderboard.allTime ?? []} />
@@ -243,6 +249,7 @@ export function GameOverOverlay({
   onHome: () => void;
 }) {
   const won = game.status === 'victory';
+  const dailyGoal = game.dailyGoal > 0 ? game.dailyGoal : RULES.dailyWordGoal;
   const tally = game.chapters.reduce(
     (sum, chapter) => ({
       typed: sum.typed + chapter.typed.length,
@@ -250,12 +257,33 @@ export function GameOverOverlay({
     }),
     { typed: 0, missed: 0 }
   );
+  const shareText = won
+    ? `ClatterTrack daily clear · score ${game.score}`
+    : game.mode === 'daily'
+      ? `ClatterTrack daily · ${game.wordsCleared} of ${dailyGoal} · score ${game.score}`
+      : `ClatterTrack · score ${game.score} · level ${game.level}`;
+
+  const copyScore = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      showToast('Score copied. Paste it in a comment.');
+    } catch {
+      showToast('Could not copy. Write your score in a comment.');
+    }
+  };
+
   return (
     <div className="ct-overlay" role="dialog" aria-label={won ? 'Daily challenge complete' : 'Game over'}>
       <div className="ct-card">
         <p className="ct-kicker">{won ? 'Line clear' : 'Wreck'}</p>
         <h2>{won ? 'You made the daily' : 'Game over'}</h2>
-        {won ? null : (
+        {game.mode === 'daily' && !won ? (
+          <p className="ct-lede">
+            {game.wordsCleared} of {dailyGoal} messages. Try again today, or come back tomorrow for a
+            new line.
+          </p>
+        ) : null}
+        {won ? null : game.mode === 'daily' ? null : (
           <p className="ct-lede">
             You typed {tally.typed} and missed {tally.missed} out of {tally.typed + tally.missed}. The
             train stops after {RULES.startingLives} missed balloons.
@@ -267,18 +295,25 @@ export function GameOverOverlay({
           <span>Best combo {game.bestCombo}x</span>
           <span>Accuracy {percent(accuracyOf(game.correctChars, game.incorrectChars))}</span>
           <span>WPM {formatWpm(wordsPerMinute(game.correctChars, game.elapsedMs))}</span>
-          <span>Messages {game.wordsCleared}</span>
+          <span>
+            {game.mode === 'daily'
+              ? `${game.wordsCleared} of ${dailyGoal}`
+              : `Messages ${game.wordsCleared}`}
+          </span>
         </div>
         <p className="ct-lede">
-          The score rides on the combo. A missed balloon resets it, so one slip costs more than the
-          40 points it takes.
+          The score rides on the combo. A wrong key or a missed balloon resets it, and a wrong key
+          also costs {RULES.typoPenalty} points.
         </p>
         <p className="ct-notice">{saveMessage(save, won)}</p>
         <div className="ct-actions">
           <button type="button" className="ct-btn" onClick={onRestart}>
             Play again
           </button>
-          <button type="button" className="ct-btn ct-btn-alt" onClick={onDaily}>
+          <button type="button" className="ct-btn ct-btn-alt" onClick={() => void copyScore()}>
+            Copy score
+          </button>
+          <button type="button" className="ct-btn ct-btn-ghost" onClick={onDaily}>
             Daily
           </button>
           <button type="button" className="ct-btn ct-btn-ghost" onClick={onBoard}>

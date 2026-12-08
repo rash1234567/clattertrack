@@ -10,6 +10,8 @@ export const RULES = {
   /** Brief level banner. The railway keeps moving while it shows. */
   levelClearTicks: 14,
   collisionPenalty: 40,
+  /** Points lost and combo break when a wrong letter is typed. */
+  typoPenalty: 10,
   maxLanes: 3,
 } as const;
 

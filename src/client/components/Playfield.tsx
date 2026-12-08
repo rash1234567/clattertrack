@@ -176,6 +176,9 @@ export function Playfield({
             {current ? <ProgressText target={current} caret /> : <span className="ct-rest">the balloon message</span>}
           </span>
         </label>
+        {game.correctChars === 0 && game.status === 'playing' ? (
+          <p className="ct-type-hint">Just type the letters. No Enter needed.</p>
+        ) : null}
         <input
           id="ct-input"
           ref={inputRef}

@@ -109,6 +109,7 @@ describe('typing', () => {
     assert.equal(missed.targets[0]?.progress, 0);
     assert.equal(missed.correctChars, 0);
     assert.equal(missed.incorrectChars, 1);
+    assert.equal(missed.combo, 0);
     assert.equal(missed.score, 0);
 
     const typed = applyChar(start, first.toUpperCase());
@@ -123,6 +124,28 @@ describe('typing', () => {
     assert.equal(kept.targets[0]?.progress, 1);
     assert.equal(kept.correctChars, 1);
     assert.equal(kept.incorrectChars, 1);
+    assert.equal(kept.combo, 0);
+    assert.equal(kept.score, 0);
+  });
+
+  it('breaks the combo and takes points on a wrong key after a clear', () => {
+    const start = createGame('free-abc-def', 'free');
+    const target = start.targets[0];
+    assert.ok(target);
+    let cleared = start;
+    for (const character of target.text) cleared = applyChar(cleared, character);
+    assert.ok(cleared.combo >= 1);
+    assert.ok(cleared.score > RULES.typoPenalty);
+
+    const next = cleared.targets[0];
+    assert.ok(next);
+    const first = next.text[0]?.toLowerCase() ?? '';
+    const wrong = first === 'q' ? 'x' : 'q';
+    const rejected = applyChar(cleared, wrong);
+    assert.equal(rejected.combo, 0);
+    assert.equal(rejected.incorrectChars, cleared.incorrectChars + 1);
+    assert.equal(rejected.score, cleared.score - RULES.typoPenalty);
+    assert.equal(rejected.targets[0]?.progress, 0);
   });
 
   it('switches targets and clears only the selected one', () => {

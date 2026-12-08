@@ -94,7 +94,7 @@ export function activeTarget(state: GameState): Target | null {
 export function applyChar(state: GameState, value: string): GameState {
   if (!canAct(state)) return state;
   if (!isPlayableChar(value)) {
-    return { ...state, incorrectChars: state.incorrectChars + 1 };
+    return rejectChar(state);
   }
 
   const typed = value.toLowerCase();
@@ -105,15 +105,24 @@ export function applyChar(state: GameState, value: string): GameState {
 
   // Letters already typed stay. A wrong key does not clear the word or jump away.
   if (current && current.progress > 0) {
-    return { ...state, incorrectChars: state.incorrectChars + 1 };
+    return rejectChar(state);
   }
 
   const matches = state.targets.filter((target) => nextCharacter(target) === typed);
   const chosen = [...matches].sort((a, b) => a.x - b.x || a.id - b.id)[0];
   if (!chosen) {
-    return { ...state, incorrectChars: state.incorrectChars + 1 };
+    return rejectChar(state);
   }
   return advanceTarget({ ...state, activeTargetId: chosen.id }, chosen);
+}
+
+function rejectChar(state: GameState): GameState {
+  return {
+    ...state,
+    incorrectChars: state.incorrectChars + 1,
+    combo: 0,
+    score: Math.max(0, state.score - RULES.typoPenalty),
+  };
 }
 
 export function step(state: GameState): GameState {
