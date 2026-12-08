@@ -106,11 +106,13 @@ export const App = () => {
   );
 };
 
-const root = document.getElementById('root');
-if (!root) throw new Error('Missing root');
+if (document.body.dataset.entry !== 'splash') {
+  const root = document.getElementById('root');
+  if (!root) throw new Error('Missing root');
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { dailyChallenge } from '../shared/daily';
-import { clearsToAdvance, getLevelConfig, levelForWordIndex, RULES } from '../shared/difficulty';
+import {
+  clearsToAdvance,
+  getLevelConfig,
+  levelForWordIndex,
+  RULES,
+  trainGlideSeconds,
+} from '../shared/difficulty';
 import {
   activeTarget,
   applyChar,
@@ -109,6 +115,14 @@ describe('typing', () => {
     assert.equal(typed.targets[0]?.progress, 1);
     assert.equal(typed.correctChars, 1);
     assert.equal(typed.incorrectChars, 0);
+
+    const nextLetter = typed.targets[0]?.text[1]?.toLowerCase() ?? '';
+    const wrongAfter = nextLetter === 'q' ? 'x' : 'q';
+    const kept = applyChar(typed, wrongAfter);
+    assert.equal(kept.activeTargetId, typed.activeTargetId);
+    assert.equal(kept.targets[0]?.progress, 1);
+    assert.equal(kept.correctChars, 1);
+    assert.equal(kept.incorrectChars, 1);
   });
 
   it('switches targets and clears only the selected one', () => {
@@ -189,10 +203,11 @@ describe('collisions, levels, and restarts', () => {
     const first = getLevelConfig(1);
     const second = getLevelConfig(2);
     const later = getLevelConfig(5);
-    assert.equal(first.maxActive, RULES.maxLanes);
-    assert.equal(second.maxActive, RULES.maxLanes);
+    assert.equal(first.maxActive, 1);
+    assert.equal(second.maxActive, 2);
     assert.equal(later.maxActive, RULES.maxLanes);
     assert.equal(first.spawnIntervalMs, 2000);
+    assert.equal(second.spawnIntervalMs, 700);
     assert.ok(later.speed > first.speed);
     assert.ok(later.spawnIntervalMs < first.spawnIntervalMs);
     assert.equal(first.allowPhrases, false);
@@ -201,14 +216,26 @@ describe('collisions, levels, and restarts', () => {
     assert.equal(getLevelConfig(20).speed > getLevelConfig(6).speed, true);
     assert.equal(getLevelConfig(20).spawnIntervalMs <= getLevelConfig(6).spawnIntervalMs, true);
     assert.equal(clearsToAdvance(1), RULES.wordsPerLevel);
+    assert.equal(clearsToAdvance(2), RULES.wordsPerLevel + 2);
+    assert.equal(clearsToAdvance(3), RULES.wordsPerLevel + 4);
     assert.ok(clearsToAdvance(12) > clearsToAdvance(1));
+    assert.equal(trainGlideSeconds(1), 0.42);
+    assert.ok(trainGlideSeconds(4) > trainGlideSeconds(1));
+    assert.equal(trainGlideSeconds(40), 1.05);
     assert.equal(levelForWordIndex(0), 1);
 
     let flowing = createGame('free-flow-2s', 'free');
     assert.equal(flowing.targets.length, 1);
-    const wait = Math.round(first.spawnIntervalMs / RULES.tickMs);
+    while (flowing.level < 2 && flowing.status !== 'gameover') {
+      if (flowing.status === 'levelup') flowing = continueLevel(flowing);
+      else if (flowing.targets.length > 0) flowing = clearActive(flowing);
+      else flowing = step(flowing);
+    }
+    assert.equal(flowing.level, 2);
+    const clearedBeforeOverlap = flowing.wordsCleared;
+    const wait = Math.round(second.spawnIntervalMs / RULES.tickMs);
     for (let index = 0; index < wait; index += 1) flowing = step(flowing);
-    assert.equal(flowing.wordsCleared, 0);
+    assert.equal(flowing.wordsCleared, clearedBeforeOverlap);
     assert.ok(flowing.targets.length >= 2);
 
     const pair = fillTargets('free-pair-2-ab', 2);
@@ -326,11 +353,22 @@ describe('daily challenge and streaks', () => {
       ...base,
       mode: 'free',
       score: 90,
-      dailyComplete: true,
+      dailyComplete: false,
+      awardStreak: true,
     });
-    assert.equal(free.profile.streak, 0);
+    assert.equal(free.profile.streak, 1);
+    assert.equal(free.profile.lastDailyUtc, null);
     assert.equal(free.records.daily.t2_ada, undefined);
     assert.equal(free.records.allTime.t2_ada, 90);
+    const freeAgain = applyRun(free.records, {
+      ...base,
+      mode: 'free',
+      utcDate: '2026-12-07',
+      score: 10,
+      dailyComplete: false,
+      awardStreak: false,
+    });
+    assert.equal(freeAgain.profile.streak, 1);
 
     const zero = applyRun(emptyRecords(), { ...base, score: 0, dailyComplete: false });
     assert.deepEqual(zero.records.allTime, {});

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { clearsToAdvance } from '../../shared/difficulty';
+import { clearsToAdvance, trainGlideSeconds } from '../../shared/difficulty';
 import { activeTarget } from '../../shared/game/engine';
 import type { GameState, Target } from '../../shared/game/types';
 import { boardLayoutStyle } from '../../shared/layout';
@@ -7,7 +7,8 @@ import { Locomotive } from './Art';
 
 const TRAIN_WIDTH = 34;
 const TRAIN_START = 1.5;
-const TRAIN_TRAVEL = 30;
+const TRACK_END = 96;
+const TRAIN_TRAVEL = TRACK_END - TRAIN_WIDTH - TRAIN_START;
 
 type PlayfieldProps = {
   game: GameState;
@@ -40,16 +41,18 @@ export function Playfield({
 }: PlayfieldProps) {
   const moving = game.status === 'playing' && !game.paused;
   const levelGoal = Math.max(1, clearsToAdvance(game.level));
-  const levelTravel = Math.min(1, game.wordsThisLevel / levelGoal);
-  const trainLeft = TRAIN_START + levelTravel * TRAIN_TRAVEL;
+  const progress = Math.min(1, game.wordsThisLevel / levelGoal);
+  const trainLeft = TRAIN_START + progress * TRAIN_TRAVEL;
   const nose = trainLeft + TRAIN_WIDTH;
   const current = activeTarget(game);
   const ordered = [...game.targets].sort((a, b) => a.lane - b.lane || a.id - b.id);
   const [pops, setPops] = useState<Pop[]>([]);
   const [shake, setShake] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const previousTargets = useRef<Target[]>(game.targets);
   const clearedCount = useRef(game.wordsCleared);
   const seenHits = useRef(game.collisions);
+  const seenWrong = useRef(game.incorrectChars);
 
   useEffect(() => {
     const previous = previousTargets.current;
@@ -78,6 +81,17 @@ export function Playfield({
     return () => window.cancelAnimationFrame(frame);
   }, [game.collisions]);
 
+  useEffect(() => {
+    if (game.incorrectChars <= seenWrong.current) {
+      seenWrong.current = game.incorrectChars;
+      return;
+    }
+    seenWrong.current = game.incorrectChars;
+    setRejecting(true);
+    const timer = window.setTimeout(() => setRejecting(false), 280);
+    return () => window.clearTimeout(timer);
+  }, [game.incorrectChars]);
+
   return (
     <div className="ct-field" data-status={game.status}>
       <div className="ct-board-fit">
@@ -100,8 +114,13 @@ export function Playfield({
           <div className="ct-rail ct-rail-far" />
           <div className="ct-rail ct-rail-near" />
           <div
+            key={game.level}
             className={shake ? 'ct-train ct-shake' : 'ct-train'}
-            style={{ left: `${trainLeft}%` }}
+            data-home={game.wordsThisLevel === 0 ? 'true' : 'false'}
+            style={{
+              left: `${trainLeft}%`,
+              transitionDuration: `${trainGlideSeconds(game.level)}s`,
+            }}
             onAnimationEnd={(event) => {
               if (event.animationName === 'ct-shake') setShake(false);
             }}
@@ -151,7 +170,7 @@ export function Playfield({
       </div>
 
       <div className="ct-dock">
-        <label className="ct-typebox" htmlFor="ct-input">
+        <label className={rejecting ? 'ct-typebox ct-typebox-reject' : 'ct-typebox'} htmlFor="ct-input">
           <span className="ct-type-label">Type here</span>
           <span className="ct-progress">
             {current ? <ProgressText target={current} caret /> : <span className="ct-rest">the balloon message</span>}
@@ -172,8 +191,7 @@ export function Playfield({
           onChange={(event) => {
             const next = event.currentTarget.value;
             event.currentTarget.value = '';
-            const character = Array.from(next)[0];
-            if (character) onType(character);
+            for (const character of Array.from(next)) onType(character);
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
@@ -301,7 +319,7 @@ function balloonMotion(
   const ground = 70;
   const along = Math.min(1, Math.max(0, x));
   const travel = 1 - along;
-  const drop = travel * travel;
+  const drop = Math.pow(travel, 0.55);
   const left = nose + along * (96 - nose);
   return {
     left: `${left}%`,

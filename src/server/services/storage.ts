@@ -50,22 +50,15 @@ export async function readRank(key: string, userId: string): Promise<number | nu
 
 /**
  * Persists a validated run in Redis.
- * Daily streak credit is claimed once per UTC date with HSETNX.
+ * Streak credit for any finished run is claimed once per UTC date with HSETNX.
  * Leaderboard scores replace a player's entry only when the new score is higher.
  */
 export async function persistRun(
   input: RunInput
 ): Promise<{ profile: PublicProfile; streakIncremented: boolean }> {
-  let stored = await readProfile(input.userId);
-  let run = input;
-
-  if (input.mode === 'daily' && input.dailyComplete) {
-    const claim = await redis.hSetNX(claimKey(input.userId), input.utcDate, '1');
-    if (claim === 0) {
-      stored = await readProfile(input.userId);
-      run = { ...input, dailyComplete: false };
-    }
-  }
+  const stored = await readProfile(input.userId);
+  const claim = await redis.hSetNX(claimKey(input.userId), input.utcDate, '1');
+  const run = { ...input, awardStreak: claim !== 0 };
 
   const [allTimeScore, dailyScore] = await Promise.all([
     readScore(ALL_TIME_KEY, input.userId),

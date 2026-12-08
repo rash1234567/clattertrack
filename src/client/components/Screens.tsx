@@ -1,5 +1,5 @@
 import type { InitResponse } from '../../shared/api';
-import { GAME_DESCRIPTION, GAME_TITLE } from '../../shared/copy';
+import { GAME_TITLE } from '../../shared/copy';
 import { clearsToAdvance, RULES } from '../../shared/difficulty';
 import { accuracyOf, wordsPerMinute } from '../../shared/scoring';
 import type { GameState } from '../../shared/game/types';
@@ -26,7 +26,9 @@ export function HomeScreen({ init, notice, muted, onFree, onDaily, onBoard, onMu
       <PreviewRailway />
       <p className="ct-kicker">Night express</p>
       <h1>{GAME_TITLE}</h1>
-      <p className="ct-lede">{GAME_DESCRIPTION}</p>
+      <p className="ct-lede">
+        Type each balloon. Today is {init?.utcDate ?? 'the UTC date'}.
+      </p>
       {notice ? <p className="ct-notice">{notice}</p> : null}
       <div className="ct-streaks">
         <span>Streak {profile?.streak ?? 0}</span>
@@ -53,10 +55,6 @@ export function HomeScreen({ init, notice, muted, onFree, onDaily, onBoard, onMu
           {muted ? 'Sound off' : 'Sound on'}
         </button>
       </div>
-      <p className="ct-help">
-        Type the glowing balloon. Tab, the arrow keys, 1–3, or a tap switches targets.
-        Escape pauses. The railway stays horizontal.
-      </p>
     </section>
   );
 }
@@ -76,9 +74,8 @@ export function DailyScreen({
       <p className="ct-kicker">UTC daily</p>
       <h1>Today’s line</h1>
       <p className="ct-lede">
-        Clear {init?.dailyGoal ?? 18} messages on {init?.utcDate ?? 'today'}. Every player shares this
-        challenge until 00:00 UTC. Finishing it once raises your streak. Playing it again the same
-        UTC day does not.
+        Clear {init?.dailyGoal ?? 18} messages on {init?.utcDate ?? 'today'}. Everyone shares this
+        line until 00:00 UTC. One finished run each UTC day raises your streak.
       </p>
       <div className="ct-streaks">
         <span>Streak {init?.profile.streak ?? 0}</span>
@@ -110,10 +107,6 @@ export function LeaderboardScreen({
     <section className="ct-screen">
       <p className="ct-kicker">Reddit Redis · {init?.utcDate}</p>
       <h1>Leaderboard</h1>
-      <p className="ct-lede">
-        Names come from signed-in Reddit accounts. Empty boards stay empty until someone finishes a
-        run.
-      </p>
       <div className="ct-boards">
         <Board title="Today" rows={init?.leaderboard.daily ?? []} />
         <Board title="All time" rows={init?.leaderboard.allTime ?? []} />
@@ -276,6 +269,10 @@ export function GameOverOverlay({
           <span>WPM {formatWpm(wordsPerMinute(game.correctChars, game.elapsedMs))}</span>
           <span>Messages {game.wordsCleared}</span>
         </div>
+        <p className="ct-lede">
+          The score rides on the combo. A missed balloon resets it, so one slip costs more than the
+          40 points it takes.
+        </p>
         <p className="ct-notice">{saveMessage(save, won)}</p>
         <div className="ct-actions">
           <button type="button" className="ct-btn" onClick={onRestart}>
@@ -327,6 +324,7 @@ function saveMessage(save: SaveState, won: boolean): string {
   if (save.status === 'saving') return 'Saving your score…';
   if (save.status === 'error') return save.message ?? 'This score was not saved.';
   if (save.status === 'saved' && save.result) {
+    if (save.result.score <= 0) return 'A score of 0 is not listed.';
     const streak = save.result.streakIncremented
       ? ` Streak is now ${save.result.profile.streak}.`
       : won

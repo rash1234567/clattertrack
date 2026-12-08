@@ -103,6 +103,11 @@ export function applyChar(state: GameState, value: string): GameState {
     return advanceTarget(state, current);
   }
 
+  // Letters already typed stay. A wrong key does not clear the word or jump away.
+  if (current && current.progress > 0) {
+    return { ...state, incorrectChars: state.incorrectChars + 1 };
+  }
+
   const matches = state.targets.filter((target) => nextCharacter(target) === typed);
   const chosen = [...matches].sort((a, b) => a.x - b.x || a.id - b.id)[0];
   if (!chosen) {
@@ -215,8 +220,16 @@ function clearTarget(state: GameState, target: Target): GameState {
       freezeTicks: 0,
     };
   }
-  if (next.targets.length === 0) return spawnTarget(next);
+  if (next.targets.length === 0) return refillAfterClear(next, state.level);
   return next;
+}
+
+function refillAfterClear(state: GameState, level: number): GameState {
+  let spawned = spawnTarget(state);
+  if (level >= 2 && spawned.targets.length < getLevelConfig(level).maxActive) {
+    spawned = spawnTarget({ ...spawned, spawnWaitTicks: 0 });
+  }
+  return spawned;
 }
 
 function moveAndCollide(state: GameState): GameState {

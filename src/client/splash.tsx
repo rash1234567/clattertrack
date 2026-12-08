@@ -1,16 +1,19 @@
 import './index.css';
 
-import { context, requestExpandedMode } from '@devvit/web/client';
-import { StrictMode } from 'react';
+import { context } from '@devvit/web/client';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GAME_DESCRIPTION, GAME_TITLE } from '../shared/copy';
 import { boardLayoutStyle } from '../shared/layout';
+import { App } from './game';
 import { Locomotive } from './components/Art';
 import { playerLabel } from './labels';
 
 export const Splash = () => {
+  const [playing, setPlaying] = useState(false);
   const username = context?.username ?? null;
   const name = playerLabel(username, Boolean(username));
+  if (playing) return <App />;
   return (
     <main className="ct-app ct-splash" data-orientation="horizontal">
       <div className="ct-preview-rail" data-orientation="horizontal" style={boardLayoutStyle()}>
@@ -23,7 +26,7 @@ export const Splash = () => {
       <button
         type="button"
         className="ct-btn"
-        onClick={(event) => requestExpandedMode(event.nativeEvent, 'game')}
+        onClick={() => setPlaying(true)}
       >
         Play
       </button>

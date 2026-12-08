@@ -6,6 +6,7 @@ export type StoredProfile = {
   streak: number;
   bestStreak: number;
   lastDailyUtc: string | null;
+  lastStreakUtc: string | null;
   bestFreeScore: number;
   bestDailyScore: number;
 };
@@ -25,6 +26,8 @@ export type RunInput = {
   mode: GameMode;
   score: number;
   dailyComplete: boolean;
+  /** Set by the server when this UTC day has not already raised the streak. */
+  awardStreak?: boolean;
 };
 
 export type RunResult = {
@@ -49,6 +52,7 @@ export function emptyProfile(): StoredProfile {
     streak: 0,
     bestStreak: 0,
     lastDailyUtc: null,
+    lastStreakUtc: null,
     bestFreeScore: 0,
     bestDailyScore: 0,
   };
@@ -64,6 +68,7 @@ export function profileFromFields(fields: Record<string, string>): StoredProfile
     streak: readInt(fields.streak),
     bestStreak: readInt(fields.bestStreak),
     lastDailyUtc: fields.lastDailyUtc ? fields.lastDailyUtc : null,
+    lastStreakUtc: fields.lastStreakUtc ? fields.lastStreakUtc : null,
     bestFreeScore: readInt(fields.bestFreeScore),
     bestDailyScore: readInt(fields.bestDailyScore),
   };
@@ -75,6 +80,7 @@ export function profileFields(profile: StoredProfile): Record<string, string> {
     streak: String(profile.streak),
     bestStreak: String(profile.bestStreak),
     lastDailyUtc: profile.lastDailyUtc ?? '',
+    lastStreakUtc: profile.lastStreakUtc ?? '',
     bestFreeScore: String(profile.bestFreeScore),
     bestDailyScore: String(profile.bestDailyScore),
   };
@@ -83,8 +89,8 @@ export function profileFields(profile: StoredProfile): Record<string, string> {
 /**
  * Updates one player's stored records.
  * A score is kept only when it is higher than the score already stored.
- * Daily victories update the streak at most once per UTC date.
- * Free-play runs never change the streak.
+ * A finished run raises the streak once per UTC date. Start run counts.
+ * Clearing the daily challenge is recorded separately.
  * Zero scores do not create leaderboard entries.
  */
 export function applyRun(records: SavedRecords, input: RunInput): RunResult {
@@ -94,13 +100,14 @@ export function applyRun(records: SavedRecords, input: RunInput): RunResult {
     username: input.username ?? existing.username,
   };
   let streakIncremented = false;
+  const awardStreak = input.awardStreak ?? (input.mode === 'daily' && input.dailyComplete);
 
-  if (input.mode === 'daily' && input.dailyComplete) {
+  if (awardStreak) {
     const streak = recordDailyCompletion(
       {
         current: profile.streak,
         best: profile.bestStreak,
-        lastCompletedUtc: profile.lastDailyUtc,
+        lastCompletedUtc: profile.lastStreakUtc,
       },
       input.utcDate
     );
@@ -108,9 +115,13 @@ export function applyRun(records: SavedRecords, input: RunInput): RunResult {
       ...profile,
       streak: streak.state.current,
       bestStreak: streak.state.best,
-      lastDailyUtc: streak.state.lastCompletedUtc,
+      lastStreakUtc: streak.state.lastCompletedUtc,
     };
     streakIncremented = streak.incremented;
+  }
+
+  if (input.mode === 'daily' && input.dailyComplete) {
+    profile = { ...profile, lastDailyUtc: input.utcDate };
   }
 
   const allTime = { ...records.allTime };

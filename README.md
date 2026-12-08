@@ -1,16 +1,16 @@
 # ClatterTrack
 
-ClatterTrack is a typing game for Reddit. Balloons carrying words drift toward a night train. You type each word before the balloon reaches the train. It is built for players who want a short, repeatable game in the feed, and for the moderators of r/TrackPuzzleDaily who host it.
+ClatterTrack is a typing game for Reddit. The train starts on the left. Each message you type moves it toward the right, and the balloons are obstacles in the way. Type a balloon before it reaches the train. It is built for players who want a short, repeatable game in the feed, and for the moderators of r/TrackPuzzleDaily who host it.
 
 A signed-in player can play a free run or the daily challenge, save a score, keep a daily streak, and appear on the leaderboard under their Reddit username. Someone who is not signed in can still play, but that score is not saved.
 
-The railway always runs left to right. The feed shows a small first screen. Play opens the full game.
+The railway always runs left to right. The feed shows a small first screen. Play starts the game in that same post.
 
 ## How the game works
 
-Each balloon carries one message. Type that message exactly. Letters you have already typed turn bold, and the rest of the word stays in place. When the whole word is typed, the balloon pops.
+Each balloon is an obstacle carrying one message, and it falls toward the train the whole time it is in the air. Type that message exactly. Letters you have already typed turn bold, and the rest of the word stays in place. When the whole word is typed, the balloon pops and the train rolls one step to the right. Typing is what moves the train.
 
-If you do not finish a balloon, it sinks toward the track and lands in front of the train. That costs one life and 40 points, and it breaks your combo. The train keeps moving. After five missed balloons the run ends and the train stops.
+If you do not finish a balloon, it sinks toward the track and lands in front of the train. That costs one life and 40 points, and it breaks your combo. The train stays where your typing has driven it. After five missed balloons the run ends and the train stops.
 
 Up to three balloons can be in the air at once. On level 1, the next one appears about two seconds after the one before it, even if you are still typing. If the sky is empty, the next balloon appears right away. Later levels send them a little sooner. The gap never drops below 1.1 seconds.
 
@@ -34,25 +34,23 @@ Only a finished free run is saved. Leaving in the middle of a level does not rec
 
 Daily challenge is the same game with one shared goal. Every player gets the same words for that UTC date. The goal is 18 cleared messages. The challenge changes at 00:00 UTC. Reopening the post earlier does not roll a new set of words.
 
-Clearing all 18 messages wins the daily. That finished win can raise your streak and your daily leaderboard score. Playing the daily again on the same UTC date does not raise the streak a second time. If you lose the daily before 18 messages, the run can still save a higher score, but it does not count as a finished daily and does not raise the streak.
+Clearing all 18 messages wins the daily and can raise your daily leaderboard score. Finishing a run, won or lost, raises your streak once on that UTC date. Playing again the same UTC date does not raise the streak a second time. If you lose before 18 messages, the run can still save a higher score, and it does not count as a finished daily.
 
 ## Levels, lives, scoring, and difficulty
 
 You start with five lives, shown as hearts.
 
-Level 1 ends after 6 typed messages. The number grows slowly: one more message every three levels, and it never asks for more than 10. There is no final level. After the required words, you see what you typed, how many you missed, and a button to continue. Confetti plays on that screen. The next level does not start until you press continue.
+Level 1 ends after 8 typed messages. Every later level asks for 2 more messages than the one before it. Level 2 needs 10, level 3 needs 12, and so on. There is no final level and no maximum. The train still has to cross the same track, so those extra messages make each step shorter. After a cleared message, level 1 glides for 0.42 seconds. Each later level adds 0.07 seconds, up to 1.05 seconds. After the required words, you see what you typed, how many you missed, and a button to continue. Confetti plays on that screen. The next level does not start until you press continue. The train begins that level on the left again.
 
 A cleared word scores its letters, plus extra points for clearing it while it is still far from the train, clearing it quickly, keeping a combo, and playing on a higher level. Finishing a level adds 100 points plus 40 points times the level number. A miss removes 40 points and resets the combo. The score cannot go below zero.
 
 The game also shows accuracy and words per minute. Words per minute counts correct characters, with five characters treated as one word.
 
-Early levels use short words. From level 4, some balloons can carry a short phrase. Balloons move faster and appear a little more often as the level number rises.
+Level 1 keeps a single balloon on screen. From level 2, a second balloon can be up at the same time, and from level 3 there can be three. Early levels use short words. From level 4, some balloons can carry a short phrase. Balloons fall faster and appear more often as the level number rises. A wrong letter does not erase the letters already typed.
 
 ## Streaks and leaderboards
 
-The streak counts UTC days on which you finish the daily challenge. Finishing today and yesterday keeps the streak going. Finishing the same UTC day again does not add another day. If you skip a UTC day, the next daily you finish starts the streak at 1. Your best streak is kept.
-
-Free runs never change the streak.
+The streak counts UTC days on which you finish a run, including Start run and the daily challenge. Finishing today and yesterday keeps the streak going. Finishing again on the same UTC day does not add another day. If you skip a UTC day, the next run you finish starts the streak at 1. Your best streak is kept. You have to be signed in. A run that ends without being saved does not count.
 
 The leaderboard has two lists, and each shows the top 10 scores:
 
@@ -71,7 +69,7 @@ The first screen and the game name the actions for a screen reader. Balloon butt
 
 1. Open a ClatterTrack post, normally in r/TrackPuzzleDaily.
 2. The post shows the train, the name of the game, a short description, and Play.
-3. Press Play to open the game.
+3. Press Play to start the game in the post.
 4. Choose Start run, Daily challenge, or Leaderboard.
 5. Type the balloons. Finish the run to save a score.
 
@@ -110,7 +108,7 @@ Other players who open the leaderboard can see usernames and scores for the top 
 
 These steps are for the person maintaining the app. Players and moderators do not need them to play a post that is already installed.
 
-The app name is `clattertrack`. It needs Node.js 24 or newer. From this project folder:
+The app name is `clattertrack-game`. It needs Node.js 24 or newer. From this project folder:
 
 - `npm run login` signs the Devvit CLI in through Reddit.
 - `npm run test:unit`, `npm run test:types`, `npm run lint`, and `npm run build` check and build the app.
